@@ -26,8 +26,8 @@ pemilih tidak bisa membaca atau mengubah data selain lewat API yang sudah dibata
 ### 1. Buat database Turso
 
 1. Daftar/masuk di <https://app.turso.tech>.
-2. Buat database baru bertipe **libSQL**, lokasi **Tokyo** (`aws-ap-northeast-1`). Jika memilih lokasi lain,
-   samakan juga nilai `regions` di `vercel.json` agar server dekat dengan database (Mumbai = `bom1`).
+2. Buat database baru bertipe **libSQL**, lokasi **Singapore** (`aws-ap-southeast-1`). Jika memilih lokasi lain,
+   samakan juga nilai `regions` di `vercel.json` agar server dekat dengan database (Tokyo = `hnd1`, Mumbai = `bom1`).
 3. Salin **Database URL** (diawali `libsql://`).
 4. Buat **token** untuk database tersebut (akses read & write).
 
