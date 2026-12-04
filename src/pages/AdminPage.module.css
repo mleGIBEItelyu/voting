@@ -131,3 +131,6 @@
     .chartSelect { min-height: 40px; }
     .dashboardLayout { gap: 12px; margin-top: 12px; }
 }
+
+/* Doubled class beats the shared header button style. */
+.liveLink.liveLink.liveLink { color: white; background: #993347; border-color: #993347; }

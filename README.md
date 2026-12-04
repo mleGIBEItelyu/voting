@@ -121,6 +121,15 @@ seseorang bisa masuk dan memilih atas nama orang tersebut. Jika itu terjadi, pem
 melihat pesan "sudah memilih", tetapi suara tersebut tidak bisa dibatalkan satu per satu karena
 surat suara memang anonim.
 
+## Live score
+
+Dashboard admin → **Live Score** membuka layar untuk ditampilkan ke peserta (ada tombol
+**Fullscreen**). Isinya rata-rata nilai tiap paslon, diperbarui setiap 3 detik; peringkat muncul jika
+paslon lebih dari satu. Halaman ini hanya bisa dibuka admin.
+
+Catatan privasi: saat suara masih sedikit, orang yang melihat layar bisa menebak nilai pemilih yang
+baru saja mengirim (suara pertama = rata-ratanya sendiri).
+
 ## Checklist hari pemilihan
 
 1. Pastikan semua pasangan calon sudah benar di tab **Candidates**.

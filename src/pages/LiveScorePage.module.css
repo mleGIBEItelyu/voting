@@ -1,0 +1,123 @@
+/* Presentation screen: meant to be projected, so type scales with the window. */
+.stage {
+    --ink: #242b2b;
+    --muted: #59534d;
+    --accent: #993347;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding: 0 var(--page-gutter) 3vh;
+    background: var(--paper);
+    color: var(--ink);
+}
+.bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: var(--nav-height);
+    border-bottom: 1px solid var(--rule);
+}
+.bar img { width: var(--nav-logo-width); height: auto; object-fit: contain; mix-blend-mode: multiply; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 7px 13px;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--ink);
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.title { text-align: center; padding-block: 2.5vh 2vh; }
+.title h1 { font: normal clamp(1.5rem, min(3.4vw, 5.5vh), 3.4rem)/1.15 var(--display); letter-spacing: -.04em; }
+.caption { color: var(--muted); font-size: clamp(.9rem, 1.3vw, 1.2rem); margin-top: .6vh; }
+.live, .offline {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 1.2vh;
+    padding: 4px 13px;
+    border: 1px solid currentColor;
+    border-radius: 99px;
+    font: 700 .8rem/1.5 Consolas, monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+}
+.live { color: var(--accent); }
+.offline { color: #8a5a00; background: var(--emas-muda); }
+.live::before, .offline::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.live::before { animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .live::before { animation: none; } }
+
+.content { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; max-width: 1200px; margin-inline: auto; }
+.empty { text-align: center; color: var(--muted); font-size: 1.2rem; }
+
+.solo { text-align: center; padding-bottom: 6vh; }
+.solo h2 { font: 650 clamp(1.6rem, min(4.2vw, 7vh), 4rem)/1.2 "Segoe UI", Arial, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.soloScore {
+    color: var(--accent);
+    font-size: clamp(5rem, min(22vw, 36vh), 20rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -.055em;
+    font-variant-numeric: tabular-nums;
+}
+.soloScore small { margin-left: .25em; color: var(--muted); font-size: .18em; font-weight: 600; letter-spacing: normal; }
+
+/* Row size shrinks as the number of pairs grows, so they stay on one screen. */
+.board {
+    list-style: none;
+    display: grid;
+    gap: .55em;
+    /* Each row is about 4.4em tall; 250px is the header and title above the list. */
+    font-size: clamp(.9rem, min(2.1vw, calc((100svh - 250px) / var(--rows) / 4.4)), 2rem);
+}
+@media (min-width: 900px) {
+    .split { grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), auto); font-size: clamp(.9rem, min(1.5vw, calc((100svh - 250px) / var(--rows) / 4.4)), 1.7rem); }
+}
+.board li {
+    display: grid;
+    grid-template-columns: 2.2em minmax(0, 1fr) auto;
+    grid-template-areas: "rank name score" "rank track score";
+    align-items: center;
+    column-gap: .9em;
+    row-gap: .3em;
+    padding: .55em .9em;
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+}
+.board li.leader { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.rank {
+    grid-area: rank;
+    display: grid;
+    place-items: center;
+    width: 2.2em;
+    height: 2.2em;
+    border-radius: 50%;
+    background: #ecebe7;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+.leader .rank { background: var(--accent); color: #fff; }
+.name { grid-area: name; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
+.name small { display: block; color: var(--muted); font-size: max(.55em, .7rem); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.score { grid-area: score; min-width: 3.1em; text-align: right; font-size: 1.7em; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.track { grid-area: track; height: .5em; overflow: hidden; border-radius: 4px; background: #eae9e6; }
+.track span { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #83959a; transition: width .6s ease; }
+.leader .track span { background: var(--accent); }
+
+@media (max-width: 560px) {
+    .board li { column-gap: .6em; padding-inline: .6em; }
+    .score { font-size: 1.4em; }
+}

@@ -100,6 +100,7 @@ export default function AdminPage() {
         <main className={styles.monitor}>
             <div className={styles.container}>
                 <ElectionHeader label="Election admin">
+                    <Link to="/admin/live" className={styles.liveLink}><i aria-hidden="true" className="fas fa-tower-broadcast" /> Live Score</Link>
                     <Link to="/admin/users"><i aria-hidden="true" className="fas fa-user-cog" /> Manage Access</Link>
                     <button type="button" onClick={handleExport} disabled={exporting || !results}>
                         <i aria-hidden="true" className={`fas ${exporting ? 'fa-spinner fa-spin' : 'fa-file-excel'}`} />

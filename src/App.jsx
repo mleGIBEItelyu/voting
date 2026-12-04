@@ -9,6 +9,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage'))
 const VotingPage = lazy(() => import('./pages/VotingPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const UserManagementPage = lazy(() => import('./pages/UserManagementPage'))
+const LiveScorePage = lazy(() => import('./pages/LiveScorePage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
                         <Route path="/admin" element={<Navigate to="/login" replace />} />
                         <Route path="/admin/dashboard" element={<AdminPage />} />
                         <Route path="/admin/users" element={<UserManagementPage />} />
+                        <Route path="/admin/live" element={<LiveScorePage />} />
                         <Route path="*" element={<NotFoundPage />} />
                     </Routes>
                 </Suspense>
