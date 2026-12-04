@@ -5,13 +5,16 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
-    open: true
+    open: true,
+    // During development the API runs separately (npm run dev starts both).
+    proxy: {
+      '/api': 'http://localhost:8787',
+    },
   },
   build: {
     rollupOptions: {
       output: {
         manualChunks: {
-          'vendor-supabase': ['@supabase/supabase-js'],
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
         }
       }

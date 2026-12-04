@@ -1,301 +1,173 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { supabase } from '../services/supabase'
+import { useEffect, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { api } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { isValidRating } from '../../shared/validation'
 
+import ElectionHeader from '../components/ElectionHeader'
+import layout from '../styles/AdminLayout.module.css'
 import LoadingSpinner from '../components/LoadingSpinner'
 import styles from './VotingPage.module.css'
 
-const LOGO_URL = '/logo.png'
-
 export default function VotingPage() {
     const navigate = useNavigate()
-    const { memberAuth, isMemberLoggedIn, logoutMember } = useAuth()
+    const { account, isMemberLoggedIn, signOut, handleAuthError } = useAuth()
 
     const [candidates, setCandidates] = useState([])
     const [ratings, setRatings] = useState({})
     const [errors, setErrors] = useState({})
-    const [hasVoted, setHasVoted] = useState(false)
+    const [receipt, setReceipt] = useState(null)
     const [loading, setLoading] = useState(true)
     const [submitting, setSubmitting] = useState(false)
+    const [ballotError, setBallotError] = useState('')
+    const [submitError, setSubmitError] = useState('')
+
+    async function loadBallot() {
+        setLoading(true)
+        setBallotError('')
+        try {
+            const data = await api('/ballot')
+            setCandidates(data.candidates)
+            setReceipt(data.hasVoted ? {} : null)
+        } catch (error) {
+            if (!handleAuthError(error)) setBallotError(error.message)
+        } finally {
+            setLoading(false)
+        }
+    }
 
     useEffect(() => {
-        if (!isMemberLoggedIn) {
-            navigate('/login', { replace: true })
-            return
-        }
-        checkSessionAndLoad()
+        if (isMemberLoggedIn) loadBallot()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isMemberLoggedIn])
 
-    async function checkSessionAndLoad() {
-        if (!memberAuth) return
+    if (!isMemberLoggedIn) return <Navigate to="/login" replace />
 
-        try {
-            // Check if user has already voted in Supabase 'voters' table
-            const { data: userData, error } = await supabase
-                .from('voters')
-                .select('has_voted')
-                .eq('id', memberAuth.id)
-                .single()
-
-            if (userData && userData.has_voted === true) {
-                setHasVoted(true)
-                setLoading(false)
-                return
-            }
-
-            await loadCandidates()
-        } catch (error) {
-            console.error('Error checking session:', error)
-        }
-        setLoading(false)
+    function handleRatingChange(id, value) {
+        setRatings(prev => ({ ...prev, [id]: value }))
+        setErrors(prev => ({ ...prev, [id]: '' }))
+        setSubmitError('')
     }
 
-    async function loadCandidates() {
-        try {
-            const { data: paslonData, error } = await supabase
-                .from('candidates')
-                .select('*')
-                .order('candidate_number', { ascending: true })
+    async function handleSubmit(event) {
+        event.preventDefault()
+        if (submitting || receipt || candidates.length === 0) return
 
-            if (error || !paslonData || paslonData.length === 0) {
-                setCandidates([
-                    { key: 'paslon1', name: 'Paslon 1', number: '01' },
-                    { key: 'paslon2', name: 'Paslon 2', number: '02' }
-                ])
-                return
-            }
-
-            const loadedCandidates = paslonData.map((paslon, index) => ({
-                key: paslon.id,
-                name: paslon.candidate_name,
-                number: paslon.candidate_number
-            }))
-
-            setCandidates(loadedCandidates)
-        } catch (error) {
-            console.error('Error loading candidates:', error)
-            setCandidates([
-                { key: 'paslon1', name: 'Paslon 1', number: '01' },
-                { key: 'paslon2', name: 'Paslon 2', number: '02' }
-            ])
-        }
-    }
-
-    function handleRatingChange(key, value) {
-        setRatings(prev => ({ ...prev, [key]: value }))
-        const numValue = parseInt(value)
-        if (!isNaN(numValue) && numValue >= 1 && numValue <= 10) {
-            setErrors(prev => { const n = { ...prev }; delete n[key]; return n })
-        }
-    }
-
-    function validateAllRatings() {
-        const newErrors = {}
-        let allValid = true
-        candidates.forEach(candidate => {
-            const value = parseInt(ratings[candidate.key])
-            if (isNaN(value) || value < 1 || value > 10) {
-                newErrors[candidate.key] = 'Rating must be 1-10'
-                allValid = false
-            }
-        })
-        setErrors(newErrors)
-        return allValid
-    }
-
-    async function handleSubmit() {
-        if (!validateAllRatings()) {
-            alert('❌ Some ratings are invalid! Ensure all ratings are between 1-10.')
-            return
-        }
+        const scores = Object.fromEntries(candidates.map(({ id }) => [id, Number(ratings[id])]))
+        const invalid = Object.entries(scores).filter(([, score]) => !isValidRating(score))
+        setErrors(Object.fromEntries(invalid.map(([id]) => [id, 'Enter a whole number from 1 to 10.'])))
+        if (invalid.length > 0) return
 
         setSubmitting(true)
-
+        setSubmitError('')
         try {
-            const { data: userData } = await supabase
-                .from('voters')
-                .select('has_voted')
-                .eq('id', memberAuth.id)
-                .single()
-
-            if (userData && userData.has_voted === true) {
-                alert('❌ You have already voted!')
-                setHasVoted(true)
-                setSubmitting(false)
+            const result = await api('/ballot', { method: 'POST', body: { ratings: scores } })
+            setReceipt({ pairsRated: result.pairsRated, submittedAt: new Date() })
+            setRatings({})
+        } catch (error) {
+            if (handleAuthError(error)) return
+            if (error.status === 409 && /already voted/i.test(error.message)) {
+                setReceipt({})
                 return
             }
-
-            const ratingsData = {}
-            candidates.forEach(candidate => {
-                ratingsData[candidate.key] = {
-                    candidateName: candidate.name,
-                    rating: Number(ratings[candidate.key])
-                }
-            })
-
-            const { error: voteError } = await supabase
-                .from('votes')
-                .insert({
-                    voter_id: memberAuth.id,
-                    voter_name: memberAuth.name,
-                    ratings: ratingsData,
-                    created_at: new Date().toISOString()
-                })
-
-            if (voteError) throw voteError
-
-            const { error: updateError } = await supabase
-                .from('voters')
-                .update({ has_voted: true, voted_at: new Date().toISOString() })
-                .eq('id', memberAuth.id)
-
-            if (updateError) throw updateError
-
-            setHasVoted(true)
-            setSubmitting(false)
-        } catch (error) {
-            console.error('Voting error:', error)
-            alert('❌ Failed to save vote: ' + error.message)
+            setSubmitError(error.message)
+            if (error.status === 409) loadBallot()
+        } finally {
             setSubmitting(false)
         }
     }
 
-    function handleLogout() {
-        logoutMember()
+    async function handleLogout() {
+        await signOut()
         navigate('/')
     }
 
-    // Modern Header Component (Inline)
-    const RenderHeader = ({ userInfo }) => (
-        <div className={styles.topBar}>
-            <div className={styles.logoInfo}>
-                <img src={LOGO_URL} alt="GIBEI" className={styles.headerLogo} style={{ height: '45px' }} />
-                <div className={styles.pageInfo}>
-                    <h1 className={styles.pageTitle}>GIBEI President & VP Election</h1>
-                    <p className={styles.pageSubtitle}>Election Data Analysis</p>
-                </div>
-            </div>
-
-            {userInfo && (
-                <div className={styles.topActions}>
-                    <div className={styles.userInfoBadge}>
-                        <i className="fas fa-user-circle"></i> {userInfo}
-                    </div>
-                    <button onClick={handleLogout} className={styles.btnLogoutMini}>
-                        <i className="fas fa-sign-out-alt"></i> <span className={styles.btnText}>Logout</span>
-                    </button>
-                </div>
-            )}
-        </div>
-    )
-
-    if (loading) {
-        return (
-            <div className={styles.votingBody}>
-                <div className={styles.container}>
-                    <RenderHeader />
-                    <LoadingSpinner text="Loading voting data..." large />
-                </div>
-            </div>
-        )
-    }
+    const ratedCount = candidates.filter(({ id }) => isValidRating(Number(ratings[id]))).length
 
     return (
-        <div className={styles.votingBody}>
-            <div className={styles.container}>
-                <RenderHeader userInfo={memberAuth ? `${memberAuth.name} (ID: ${memberAuth.id})` : ''} />
+        <main className={layout.monitor}>
+            <div className={layout.container}>
+                <ElectionHeader label="Member ballot">
+                    <span className={styles.member}>{account.name} <small>{account.id}</small></span>
+                    <button type="button" onClick={handleLogout}>
+                        <i aria-hidden="true" className="fas fa-sign-out-alt" /> Logout
+                    </button>
+                </ElectionHeader>
 
-                {/* Slim Instruction Banner */}
-                <div className={styles.instructionBanner}>
-                    <div className={styles.instructionItem}>
-                        <i className="fas fa-check-circle"></i>
-                        Rating scale <strong>1-10</strong>
-                    </div>
-                    <div className={styles.instructionItem}>
-                        <i className="fas fa-check-circle"></i>
-                        1 = Dissatisfied, 10 = Very Satisfied
-                    </div>
-                    <div className={styles.instructionItem}>
-                        <i className="fas fa-check-circle"></i>
-                        Vote cannot be changed
-                    </div>
-                    {hasVoted && (
-                        <div className={styles.alertBadge}>
-                            <i className="fas fa-exclamation-circle"></i>
-                            You have already voted
+                <header className={layout.overviewTitle}>
+                    <h1>President &amp; VP Election</h1>
+                </header>
+                {loading ? <LoadingSpinner text="Loading your ballot..." large /> : ballotError ? (
+                    <p role="alert" className={styles.message}>{ballotError}</p>
+                ) : receipt ? (
+                    <section className={styles.panel} aria-labelledby="receipt-title">
+                        <div className={styles.receiptHeader}>
+                            <span className={styles.check} aria-hidden="true"><i className="fas fa-check" /></span>
+                            <div role="status">
+                                <h2 id="receipt-title">Ballot submitted</h2>
+                                <p>Your vote has been recorded. Thank you for participating.</p>
+                            </div>
+                            <button type="button" className={styles.home} onClick={handleLogout}>Sign out</button>
                         </div>
-                    )}
-                </div>
+                        <dl className={styles.receiptDetails}>
+                            {receipt.submittedAt && <div>
+                                <dt>Submitted</dt>
+                                <dd><time dateTime={receipt.submittedAt.toISOString()}>
+                                    {new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(receipt.submittedAt)}
+                                </time></dd>
+                            </div>}
+                            {receipt.pairsRated && <div>
+                                <dt>Pairs rated</dt>
+                                <dd>{receipt.pairsRated}</dd>
+                            </div>}
+                            <div>
+                                <dt>Privacy</dt>
+                                <dd>Your ballot is stored anonymously and is not linked to your NIM.</dd>
+                            </div>
+                        </dl>
+                    </section>
+                ) : candidates.length === 0 ? (
+                    <p className={styles.message}>No candidate pairs are available yet.</p>
+                ) : (
+                    <form className={styles.panel} onSubmit={handleSubmit} noValidate>
+                        <header className={styles.formHeader}>
+                            <div>
+                                <h2>Rate each candidate pair</h2>
+                                <p>Score each pair from 1 (dissatisfied) to 10 (very satisfied).</p>
+                            </div>
+                            <div className={styles.progress}>
+                                <span>{ratedCount} / {candidates.length} pairs rated</span>
+                                <progress aria-label="Candidate pairs rated" value={ratedCount} max={candidates.length} />
+                            </div>
+                        </header>
 
-                {/* Main Content */}
-                <div className={styles.mainContent}>
-                    {!hasVoted && (
-                        <div className={styles.sectionHeader}>
-                            <h2 className={styles.votingTitle}>Rate Each Candidate Pair</h2>
-                            <p className={styles.votingSubtitle}>Select the President & VP candidates by giving a rating of 1-10</p>
-                        </div>
-                    )}
+                        {candidates.map(candidate => (
+                            <div className={styles.candidate} key={candidate.id}>
+                                <span className={styles.number} aria-label={`Pair ${candidate.number}`}>{candidate.number}</span>
+                                <label className={styles.name} htmlFor={`rating-${candidate.id}`}>{candidate.name}</label>
+                                <div className={styles.score}>
+                                    <input id={`rating-${candidate.id}`} aria-label={`Rating for ${candidate.name}`}
+                                        type="number" inputMode="numeric" min="1" max="10" step="1" required
+                                        placeholder="1–10" value={ratings[candidate.id] ?? ''}
+                                        aria-invalid={Boolean(errors[candidate.id])}
+                                        aria-describedby={errors[candidate.id] ? `error-${candidate.id}` : undefined}
+                                        onChange={event => handleRatingChange(candidate.id, event.target.value)} />
+                                    <span aria-hidden="true">/ 10</span>
+                                </div>
+                                {errors[candidate.id] && <p className={styles.fieldError} id={`error-${candidate.id}`} role="alert">{errors[candidate.id]}</p>}
+                            </div>
+                        ))}
 
-                    {hasVoted ? (
-                        <div className={styles.votedAlert}>
-                            <i className={`fas fa-check-circle ${styles.successIcon}`}></i>
-                            <h3>Voting Successful!</h3>
-                            <p>Thank you for participating in this election.</p>
-                            <button onClick={handleLogout} className={styles.btnBackHome}>
-                                <i className="fas fa-home"></i> Back to Home
+                        <footer className={styles.formFooter}>
+                            {submitError && <p role="alert" className={styles.submitError}>{submitError}</p>}
+                            <p>Your scores are final once submitted. Your ballot is anonymous.</p>
+                            <button type="submit" className={layout.btnSave} disabled={submitting}>
+                                {submitting ? 'Saving vote...' : 'Submit My Vote'}
                             </button>
-                        </div>
-                    ) : submitting ? (
-                        <LoadingSpinner text="Processing your vote..." large />
-                    ) : (
-                        <>
-                            <div className={styles.candidatesGrid}>
-                                {candidates.map((candidate, index) => (
-                                    <div key={candidate.key} className={styles.candidateCard}>
-                                        <div className={styles.candidateHeader}>
-                                            <div className={styles.candidateNumber}>{candidate.number}</div>
-                                            <div className={styles.candidateDetails}>
-                                                <div className={styles.candidateName}>{candidate.name}</div>
-                                                <div className={styles.candidateId}>President & VP Candidates</div>
-                                            </div>
-                                        </div>
-
-                                        <div className={styles.ratingContainer}>
-                                            <div className={styles.ratingLabel}>
-                                                <span>Give rating:</span>
-                                                <span>1 — 10</span>
-                                            </div>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                max="10"
-                                                className={`${styles.ratingInput} ${errors[candidate.key] ? styles.ratingInputInvalid : ''}`}
-                                                placeholder="1-10"
-                                                value={ratings[candidate.key] || ''}
-                                                onChange={(e) => handleRatingChange(candidate.key, e.target.value)}
-                                            />
-                                            {errors[candidate.key] && (
-                                                <div className={styles.validationError}>{errors[candidate.key]}</div>
-                                            )}
-                                            <div className={styles.ratingScale}>
-                                                <span>Lowest</span>
-                                                <span>Highest</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-
-                            <div className={styles.submitSection}>
-                                <button onClick={handleSubmit} className={styles.btnSubmit}>
-                                    <i className="fas fa-paper-plane"></i> Submit My Vote
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </div>
+                        </footer>
+                    </form>
+                )}
             </div>
-        </div>
+        </main>
     )
 }

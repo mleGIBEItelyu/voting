@@ -1,30 +1,7 @@
 @import './variables.css';
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
-
-body {
-  background-color: var(--abu-muda);
-  color: var(--hitam);
-  min-height: 100vh;
-}
-
-/* Shared spinner */
-.spinner {
-  border: 4px solid rgba(183, 28, 28, 0.3);
-  border-radius: 50%;
-  border-top: 4px solid var(--merah);
-  width: 40px;
-  height: 40px;
-  animation: spin 1s linear infinite;
-  margin: 0 auto 12px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--paper); color: var(--hitam); min-height: 100vh; font-family: 'Segoe UI', Arial, sans-serif; }
+button, input, select { font: inherit; }
+:focus-visible { outline: 3px solid #246196; outline-offset: 3px; }
+::selection { background: #efd4c7; color: #231d1b; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0s !important; } }

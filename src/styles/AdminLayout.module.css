@@ -1,0 +1,73 @@
+.monitor {
+    --ink: #242b2b;
+    --muted: #606969;
+    --line: #dedfda;
+    --accent: #993347;
+    --surface: #fff;
+    min-height: 100svh;
+    background: #f5f5f2;
+    color: var(--ink);
+    font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.resultsNav, .resultsBrand {
+    display: flex;
+    align-items: center;
+}
+
+.resultsNav {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    min-height: var(--nav-height);
+    padding-block: 5px;
+    border-bottom: 1px solid var(--line);
+}
+
+.resultsBrand { gap: 15px; font-size: .88rem; font-weight: 600; }
+.resultsBrand span { border-left: 1px solid #cdcfca; padding-left: 15px; }
+.resultsBrand a { display: inline-flex; align-items: center; min-height: 44px; }
+.resultsBrand img { display: block; width: var(--nav-logo-width); height: auto; object-fit: contain; mix-blend-mode: multiply; }
+
+.resultsNav .resultsActions :is(button, a) {
+    min-height: 36px;
+    padding: 7px 11px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: white;
+    color: var(--ink);
+    font-size: .83rem;
+    font-weight: 550;
+}
+
+.overviewTitle { padding-block: clamp(18px, 2vw, 30px) 16px; }
+.overviewTitle h1 {
+    font: 650 clamp(1.65rem, 2.3vw, 2.5rem)/1.15 "Segoe UI", Arial, sans-serif;
+    letter-spacing: -.045em;
+}
+.overviewTitle p {
+    color: var(--muted);
+    font-size: .83rem;
+    line-height: 1.45;
+}
+.overviewTitle p { margin-top: 4px; }
+
+@media (max-width: 560px) {
+    .resultsActions { max-width: 100%; }
+    .resultsNav .resultsActions :is(button, a) { min-height: 44px; padding-inline: 8px; }
+}
+
+.container { padding-inline: var(--page-gutter); padding-bottom: 40px; }
+.topActions,.modalActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.monitor button,.topActions a { display: inline-flex; justify-content: center; align-items: center; gap: 7px; border-radius: 8px; border: 1px solid var(--line); padding: 9px 13px; min-height: 44px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: .9rem; font-weight: 650; cursor: pointer; }
+.monitor button:hover,.topActions a:hover { border-color: #8d6d78; }
+.monitor button:disabled { opacity: .55; cursor: wait; }
+.monitor .btnDeleteAll,.monitor .btnDelete { color: var(--accent); }
+.monitor .btnSave,.monitor .btnAdd,.monitor .btnDeleteConfirm { color: white; background: var(--accent); border-color: var(--accent); }
+.modalOverlay { position: fixed; inset: 0; z-index: 10; background: #241e19a6; display: grid; place-items: center; padding: 16px; }
+.modalContent { padding: clamp(20px,4vw,32px); width: min(100%,450px); background: var(--surface); border: 1px solid var(--line); box-shadow: 0 12px 40px #242b2b26; border-radius: 12px; max-height: 90dvh; overflow: auto; }
+.modalContent h3 { font-family: inherit; font-size: 1.3rem; font-weight: 650; letter-spacing: -.045em; margin-bottom: 16px; }
+.modalActions { justify-content: flex-end; margin-top: 20px; }
+.monitor table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.monitor th,.monitor td { text-align: left; padding: 13px; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
+.monitor th { background: #f3f5f2; font-weight: 700; }

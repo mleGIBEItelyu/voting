@@ -1,52 +1,45 @@
 import { Link } from 'react-router-dom'
+import BallotIllustration from '../components/BallotIllustration'
 import styles from './LandingPage.module.css'
 
-const LOGO_URL = '/logo.png'
+const steps = [
+    ['Sign in', 'Enter your NIM as both username and password.'],
+    ['Rate the candidates', 'Give each candidate pair a score from 1 to 10.'],
+    ['Submit your vote', 'Your ballot is anonymous: it is never linked to your NIM. Check your scores first, because your vote is final.'],
+]
 
 export default function LandingPage() {
     return (
-        <div className={styles.landingBody}>
-            <div className={styles.container}>
-                {/* Panel Kiri */}
-                <div className={styles.leftPanel}>
-                    <img src={LOGO_URL} alt="GIBEI" className={styles.logo} />
-                    <h1 className={styles.title}>President &amp; Vice President Election</h1>
-                    <p className={styles.subtitle}>Digital Voting System</p>
-
-                    <div className={styles.infoBox}>
-                        <h3>New Leadership Election</h3>
-                        <p>Participate in determining the new direction of the organization through a secure and transparent digital election.</p>
+        <div className={styles.page}>
+            <header className={styles.header}>
+                <img src="/logo.png" alt="GIBEI Telkom University" width="80" height="40" />
+                <nav aria-label="Election navigation">
+                    <a href="#guide" className={styles.guideLink}>Voting guide</a>
+                    <Link to="/login">Sign in <span aria-hidden="true">↗</span></Link>
+                </nav>
+            </header>
+            <main>
+                <section className={styles.hero}>
+                    <div className={styles.intro}>
+                        <p className={styles.kicker}>GIBEI member election</p>
+                        <h1>President <em>&amp;</em><br />Vice President<span>.</span></h1>
+                        <p className={styles.lead}>Rate the candidate pairs for GIBEI’s next leadership at Telkom University.</p>
+                        <Link className={styles.vote} to="/login">Start voting <span aria-hidden="true">→</span></Link>
                     </div>
-                </div>
-
-                {/* Panel Kanan */}
-                <div className={styles.rightPanel}>
-                    <h2 className={styles.votingTitle}>President &amp; Vice President Election</h2>
-                    <p className={styles.votingSubtitle}>Log in to the voting system to cast your vote for the President and Vice President.</p>
-
-                    <div className={styles.buttonContainer}>
-                        <Link to="/login" className={`${styles.actionBtn} ${styles.btnPrimary}`}>
-                            <i className={`fas fa-vote-yea ${styles.btnIcon}`}></i>
-                            Voting
-                        </Link>
-
-                        <Link to="/admin" className={`${styles.actionBtn} ${styles.btnSecondary}`}>
-                            <i className={`fas fa-tachometer-alt ${styles.btnIcon}`}></i>
-                            Dashboard
-                        </Link>
+                    <div className={styles.poster} aria-hidden="true">
+                        <div className={styles.rings} />
+                        <BallotIllustration />
                     </div>
-
-                    <div className={styles.instructions}>
-                        <h3>Voting Instructions:</h3>
-                        <ul className={styles.instructionList}>
-                            <li><i className="fas fa-check-circle"></i> Log in to the voting system</li>
-                            <li><i className="fas fa-check-circle"></i> Select President &amp; Vice President candidates</li>
-                            <li><i className="fas fa-check-circle"></i> Confirm your selection</li>
-                            <li><i className="fas fa-check-circle"></i> Wait for official voting results</li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
+                </section>
+                <section id="guide" className={styles.guide}>
+                    <h2>Voting guide</h2>
+                    <ol>{steps.map(([title, copy], i) => <li key={title}>
+                        <span className={styles.step} aria-hidden="true">0{i + 1}</span>
+                        <div><h3>{title}</h3><p>{copy}</p></div>
+                    </li>)}</ol>
+                </section>
+            </main>
+            <footer className={styles.footer}>GIBEI <span>Telkom University</span></footer>
         </div>
     )
 }

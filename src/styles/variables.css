@@ -1,15 +1,33 @@
 :root {
-  --merah: #B71C1C;
-  --merah-header: #800000;
-  --merah-muda: #D32F2F;
-  --hitam: #121212;
-  --hitam-muda: #1E1E1E;
-  --emas: #FFD700;
-  --emas-muda: #FFE55C;
-  --putih: #FFFFFF;
-  --abu: #5f6368;
-  --abu-muda: #f8f9fa;
-  --abu-tua: #3c4043;
-  --hijau: #34a853;
-  --biru: #1a73e8;
+  --page-gutter: clamp(20px, 5vw, 112px);
+  --nav-height: 62px;
+  --nav-logo-width: 72px;
+  --workspace-ink: #231d20;
+  --workspace-paper: #f4f0e9;
+  --workspace-accent: #bd293c;
+  --workspace-lime: #e4f285;
+  --workspace-heading: 'Bahnschrift', 'Segoe UI', system-ui, sans-serif;
+  --display: Georgia, 'Times New Roman', serif;
+  --paper: #faf8f3;
+  --rule: #d6d0c6;
+  --merah: #a7302c;
+  --merah-header: #7d231f;
+  --merah-muda: #ba3b34;
+  --hitam: #282520;
+  --hitam-muda: #37332d;
+  --emas: #e6b65c;
+  --emas-muda: #fbefd5;
+  --putih: #fff;
+  --abu: #686159;
+  --abu-muda: #f3efe7;
+  --abu-tua: #59534d;
+  --hijau: #356445;
+  --biru: #305c7c;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --nav-height: 56px;
+    --nav-logo-width: 66px;
+  }
 }

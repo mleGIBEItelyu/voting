@@ -1,386 +1,139 @@
-import { useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
-import { supabase } from '../services/supabase'
-import { useAuth } from '../context/AuthContext'
-import { exportToExcel } from '../utils/exportExcel'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import ElectionHeader from '../components/ElectionHeader'
+import ElectionOverview from '../components/ElectionOverview'
 import LoadingSpinner from '../components/LoadingSpinner'
-import styles from './AdminPage.module.css'
+import { useAuth } from '../context/AuthContext'
+import { api } from '../services/api'
+import { buildElectionResults } from '../utils/electionResults'
+import { exportToExcel } from '../utils/exportExcel'
+import layout from '../styles/AdminLayout.module.css'
+import page from './AdminPage.module.css'
+
+const styles = { ...layout, ...page }
+const REFRESH_MS = 15000
+
+function BallotBox({ ballots, onReset }) {
+    return (
+        <section className={styles.detailPanel} aria-labelledby="detail-title">
+            <header className={styles.detailHeader}>
+                <div>
+                    <h2 id="detail-title" className={styles.chartTitle}>Ballot box</h2>
+                    <p>{ballots.toLocaleString('en-US')} anonymous {ballots === 1 ? 'ballot' : 'ballots'}</p>
+                </div>
+                <button type="button" onClick={onReset} className={styles.btnDeleteAll} disabled={!ballots}>
+                    <i aria-hidden="true" className="fas fa-trash" /> Delete All
+                </button>
+            </header>
+            <p className={styles.empty}>
+                <i aria-hidden="true" className="fas fa-user-secret" /> Ballots are stored without NIM, name or time,
+                so no one — including admins — can see who voted or how anyone voted.
+            </p>
+        </section>
+    )
+}
 
 export default function AdminPage() {
-    const navigate = useNavigate()
-    const { adminAuth, isAdminLoggedIn, logoutAdmin } = useAuth()
-
-    // Dashboard state
-    const [dashboardLoading, setDashboardLoading] = useState(true)
-    const [totalVoters, setTotalVoters] = useState(0)
-    const [topCandidate, setTopCandidate] = useState('-')
-    const [sortedCandidates, setSortedCandidates] = useState([])
-    const [votesData, setVotesData] = useState([])
-    const [paslonData, setPaslonData] = useState({})
+    const { isAdminLoggedIn, signOut, handleAuthError } = useAuth()
+    const [tally, setTally] = useState(null)
+    const [loadError, setLoadError] = useState('')
+    const [notice, setNotice] = useState('')
     const [exporting, setExporting] = useState(false)
-    const [deletingAll, setDeletingAll] = useState(false)
+    const [showReset, setShowReset] = useState(false)
+    const [resetting, setResetting] = useState(false)
+    const [resetError, setResetError] = useState('')
+    const results = useMemo(() => tally && buildElectionResults(tally), [tally])
 
-    // Modal state
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-    const [deleteSuccessMsg, setDeleteSuccessMsg] = useState('')
-
-    useEffect(() => {
-        if (!isAdminLoggedIn) {
-            navigate('/admin', { replace: true })
-            return
-        }
-        loadDashboardData()
-
-        // ====== REALTIME SUBSCRIPTION ======
-        const votesSubscription = supabase
-            .channel('any')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'votes' }, () => {
-                loadDashboardData() // Reload on any change
-            })
-            .subscribe()
-
-        return () => {
-            supabase.removeChannel(votesSubscription)
-        }
-    }, [isAdminLoggedIn])
-
-    // ====== LOAD DASHBOARD DATA ======
-    async function loadDashboardData() {
-        // Only show full loading on first load
-        if (votesData.length === 0) setDashboardLoading(true)
-
+    const loadDashboard = useCallback(async () => {
         try {
-            // 1. Fetch Candidates (Paslon)
-            const { data: paslonArr, error: paslonError } = await supabase
-                .from('candidates')
-                .select('id, candidate_name, candidate_number')
-                .order('candidate_number', { ascending: true })
-
-            if (paslonError) throw paslonError
-
-            const paslonMap = {}
-            paslonArr.forEach(p => {
-                paslonMap[p.id] = {
-                    name: p.candidate_name,
-                    number: p.candidate_number,
-                    shortName: `Paslon ${p.candidate_number}`
-                }
-            })
-
-            // 2. Fetch Votes
-            const { data: votes, error: votesError } = await supabase
-                .from('votes')
-                .select('id, voter_id, voter_name, ratings, created_at')
-                .order('created_at', { ascending: false })
-
-            if (votesError) throw votesError
-
-            // Process statistics
-            const candidateStats = {}
-            paslonArr.forEach(p => {
-                candidateStats[p.id] = {
-                    name: p.candidate_name,
-                    number: p.candidate_number,
-                    shortName: `Paslon ${p.candidate_number}`,
-                    totalScore: 0,
-                    voteCount: 0,
-                    average: 0
-                }
-            })
-
-            votes.forEach(vote => {
-                if (vote.ratings) {
-                    Object.keys(vote.ratings).forEach(paslonKey => {
-                        const item = vote.ratings[paslonKey]
-                        if (item && typeof item.rating === 'number') {
-                            if (candidateStats[paslonKey]) {
-                                candidateStats[paslonKey].totalScore += item.rating
-                                candidateStats[paslonKey].voteCount += 1
-                            }
-                        }
-                    })
-                }
-            })
-
-            Object.keys(candidateStats).forEach(key => {
-                if (candidateStats[key].voteCount > 0) {
-                    candidateStats[key].average = candidateStats[key].totalScore / candidateStats[key].voteCount
-                }
-            })
-
-            const sorted = Object.keys(candidateStats)
-                .map(key => ({ id: key, ...candidateStats[key] }))
-                .sort((a, b) => b.average - a.average)
-
-            setTotalVoters(votes.length)
-            setTopCandidate(sorted.length > 0 ? sorted[0].name : '-')
-            setSortedCandidates(sorted)
-            setVotesData(votes)
-            setPaslonData(paslonMap)
+            setTally(await api('/admin/results'))
+            setLoadError('')
         } catch (error) {
-            console.error('Error loading dashboard:', error)
-            // Silently fail if we already have data
-            if (votesData.length === 0) alert('Failed to load dashboard data: ' + error.message)
+            if (!handleAuthError(error)) setLoadError(`Could not load election results: ${error.message}`)
         }
-        setDashboardLoading(false)
-    }
+    }, [handleAuthError])
 
-    // ====== EXPORT EXCEL ======
+    // Results refresh every 15 seconds and whenever the tab becomes visible again.
+    useEffect(() => {
+        if (!isAdminLoggedIn) return
+        loadDashboard()
+        const timer = setInterval(() => document.visibilityState === 'visible' && loadDashboard(), REFRESH_MS)
+        const onVisible = () => document.visibilityState === 'visible' && loadDashboard()
+        document.addEventListener('visibilitychange', onVisible)
+        return () => {
+            clearInterval(timer)
+            document.removeEventListener('visibilitychange', onVisible)
+        }
+    }, [isAdminLoggedIn, loadDashboard])
+
     async function handleExport() {
         setExporting(true)
+        setNotice('')
         try {
             await exportToExcel()
-            alert('Excel file successfully created and ready for download!')
+            setNotice('Excel report downloaded.')
         } catch (error) {
-            console.error('Export error:', error)
-            alert('Failed to create Excel file: ' + error.message)
+            if (!handleAuthError(error)) setNotice('Could not export the Excel report: ' + error.message)
+        } finally {
+            setExporting(false)
         }
-        setExporting(false)
     }
 
-    // ====== LOGOUT ======
-    function handleLogout() {
-        logoutAdmin()
-        navigate('/admin')
-    }
-
-    // ====== DELETE ALL VOTES ======
-    function handleDeleteAllVotes() {
-        setIsDeleteModalOpen(true)
-        setDeleteSuccessMsg('')
-    }
-
-    async function executeDeleteAllVotes() {
-        setDeletingAll(true)
+    async function handleReset() {
+        setResetting(true)
+        setResetError('')
         try {
-            // 1. Delete all votes
-            const { error: deleteVotesError } = await supabase
-                .from('votes')
-                .delete()
-                .neq('id', '00000000-0000-0000-0000-000000000000') // Mass delete hack for Supabase
-
-            if (deleteVotesError) throw deleteVotesError
-
-            // 2. Reset all voters 'has_voted' status
-            const { error: resetVotersError } = await supabase
-                .from('voters')
-                .update({ has_voted: false, voted_at: null })
-                .eq('has_voted', true)
-
-            if (resetVotersError) throw resetVotersError
-
-            setDeleteSuccessMsg('All voting data has been successfully deleted and voter statuses have been reset.')
-            loadDashboardData() // Refresh dashboard completely
-
-            // Auto close modal after 3 seconds
-            setTimeout(() => {
-                setIsDeleteModalOpen(false)
-                setDeleteSuccessMsg('')
-            }, 3000)
-
+            await api('/admin/ballots', { method: 'DELETE' })
+            setShowReset(false)
+            setNotice('All ballots were deleted. Registered voters can vote again.')
+            await loadDashboard()
         } catch (error) {
-            console.error('Delete all error:', error)
-            setDeleteSuccessMsg('An error occurred while deleting data: ' + error.message)
+            if (!handleAuthError(error)) setResetError('Could not delete ballots: ' + error.message)
+        } finally {
+            setResetting(false)
         }
-        setDeletingAll(false)
     }
 
-    // ====== RENDER RANKING ======
-    function renderRanking() {
-        if (sortedCandidates.length === 0) {
-            return (
-                <div className={styles.noData}>
-                    <i className="fas fa-chart-bar"></i>
-                    <p>No voting data available yet</p>
-                </div>
-            )
-        }
-
-        return sortedCandidates.map((candidate, index) => {
-            const rankClass = index === 0 ? styles.rank1 :
-                index === 1 ? styles.rank2 :
-                    index === 2 ? styles.rank3 : ''
-
-            return (
-                <div key={candidate.id} className={`${styles.rankingItem} ${rankClass}`}>
-                    <div className={styles.rankNumber}>{index + 1}</div>
-                    <div className={styles.candidateInfo}>
-                        <div className={styles.candidateName}>{candidate.name} ({candidate.number})</div>
-                        <div className={styles.candidateStats}>
-                            <span>Average: <span className={styles.ratingScore}>{candidate.voteCount > 0 ? candidate.average.toFixed(2) : '0.00'}</span></span>
-                            <span>Total Voters: {candidate.voteCount}</span>
-                            <span>Total Score: {candidate.totalScore}</span>
-                        </div>
-                    </div>
-                </div>
-            )
-        })
-    }
-
-    // ====== RENDER VOTES TABLE ======
-    function renderVotesTable() {
-        if (votesData.length === 0) {
-            return (
-                <div className={styles.noData}>
-                    <i className="fas fa-inbox"></i>
-                    <p>No voting data available yet</p>
-                </div>
-            )
-        }
-
-        return (
-            <table className={styles.votesTable}>
-                <thead>
-                    <tr>
-                        <th>User ID</th>
-                        <th>Name</th>
-                        <th>Voting Score</th>
-                        <th>Time</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {votesData.map(vote => {
-                        const voteValues = []
-                        let hasValid = false
-
-                        if (vote.ratings) {
-                            Object.keys(vote.ratings).forEach(paslonKey => {
-                                const item = vote.ratings[paslonKey]
-                                if (item && typeof item.rating === 'number') {
-                                    const name = paslonData[paslonKey]
-                                        ? (paslonData[paslonKey].name || paslonData[paslonKey])
-                                        : (item.candidateName || paslonKey)
-
-                                    voteValues.push({ name, rating: item.rating })
-                                    hasValid = true
-                                }
-                            })
-                        }
-
-                        return (
-                            <tr key={vote.id}>
-                                <td className={styles.userId}>{vote.voter_id}</td>
-                                <td>{vote.voter_name || 'No name'}</td>
-                                <td>
-                                    <div className={styles.voteValues}>
-                                        {hasValid ? voteValues.map((v, i) => (
-                                            <div key={i} className={styles.voteValue}>
-                                                {v.name}: <strong>*</strong>
-                                            </div>
-                                        )) : (
-                                            <div className={`${styles.voteValue} ${styles.voteValueError}`}>
-                                                No score data available
-                                            </div>
-                                        )}
-                                    </div>
-                                </td>
-                                <td className={styles.timestamp}>
-                                    {vote.created_at ? new Date(vote.created_at).toLocaleString('en-US') : 'No data'}
-                                </td>
-                            </tr>
-                        )
-                    })}
-                </tbody>
-            </table>
-        )
-    }
-
-    if (!isAdminLoggedIn) return null
+    if (!isAdminLoggedIn) return <Navigate to="/login" replace />
 
     return (
-        <div className={styles.adminBody}>
+        <main className={styles.monitor}>
             <div className={styles.container}>
-                {/* Minimal Top Bar */}
-                <div className={styles.topBar}>
-                    <div className={styles.pageInfo}>
-                        <h1 className={styles.pageTitle}>Admin Dashboard</h1>
-                        <p className={styles.pageSubtitle}>President & VP Election Data Analysis</p>
-                    </div>
+                <ElectionHeader label="Election admin">
+                    <Link to="/admin/users"><i aria-hidden="true" className="fas fa-user-cog" /> Manage Access</Link>
+                    <button type="button" onClick={handleExport} disabled={exporting || !results}>
+                        <i aria-hidden="true" className={`fas ${exporting ? 'fa-spinner fa-spin' : 'fa-file-excel'}`} />
+                        {exporting ? 'Exporting...' : 'Export'}
+                    </button>
+                    <button type="button" onClick={signOut}>
+                        <i aria-hidden="true" className="fas fa-sign-out-alt" /> Logout
+                    </button>
+                </ElectionHeader>
 
-                    <div className={styles.topActions}>
-                        <div className={styles.totalVotersBadge}>
-                            <i className="fas fa-users"></i> {totalVoters} Voters
-                        </div>
-                        <Link to="/admin/users" className={styles.btnRealtimeMini}>
-                            <i className="fas fa-user-cog"></i> <span className={styles.btnText}>Manage Access</span>
-                        </Link>
-                        <button onClick={handleExport} className={styles.btnExportMini} disabled={exporting}>
-                            <i className={`fas ${exporting ? 'fa-spinner fa-spin' : 'fa-file-excel'}`}></i>
-                            <span className={styles.btnText}>{exporting ? 'Exporting...' : 'Export'}</span>
-                        </button>
-                        <button onClick={handleLogout} className={styles.btnLogoutMini}>
-                            <i className="fas fa-sign-out-alt"></i> <span className={styles.btnText}>Logout</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div className={styles.mainContent}>
-                    <div className={styles.dashboardLayout}>
-                        {/* Left Panel - Ranking Paslon */}
-                        <div className={styles.rankingColumn}>
-                            <h2 className={styles.sectionTitle}>Candidate Ranking</h2>
-                            <div className={styles.rankingList}>
-                                {renderRanking()}
-                            </div>
-                        </div>
-
-                        {/* Right Panel - Analytics */}
-                        <div className={styles.detailColumn}>
-                            {dashboardLoading ? (
-                                <LoadingSpinner text="Memuat data voting..." />
-                            ) : (
-                                <div className={styles.votesSection}>
-                                    <div className={styles.sectionHeaderFlex}>
-                                        <h2 className={styles.sectionTitle}>Voting Detail</h2>
-                                        <button onClick={handleDeleteAllVotes} className={styles.btnDeleteAll} disabled={deletingAll}>
-                                            <i className={`fas ${deletingAll ? 'fa-spinner fa-spin' : 'fa-trash'}`}></i> {deletingAll ? 'Deleting...' : 'Delete All'}
-                                        </button>
-                                    </div>
-                                    <div className={styles.votesTableContainer}>
-                                        {renderVotesTable()}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
+                {notice && <p role="status" className={styles.notice}>{notice}</p>}
+                {loadError && <p role="alert" className={styles.notice}>{loadError}</p>}
+                {results ? (
+                    <ElectionOverview results={results}>
+                        <BallotBox ballots={results.ballots} onReset={() => { setResetError(''); setShowReset(true) }} />
+                    </ElectionOverview>
+                ) : !loadError && <LoadingSpinner text="Loading election results..." />}
             </div>
 
-            {/* Delete Confirmation Modal */}
-            {isDeleteModalOpen && (
+            {showReset && (
                 <div className={styles.modalOverlay}>
-                    <div className={styles.modalContent}>
-                        <h3>⚠️ Warning</h3>
-
-                        {!deleteSuccessMsg ? (
-                            <div>
-                                <p style={{ marginBottom: '15px', lineHeight: '1.5' }}>
-                                    Are you sure you want to <strong>DELETE ALL VOTING RESULTS</strong>?
-                                </p>
-                                <p style={{ marginBottom: '20px', lineHeight: '1.5', color: '#c62828' }}>
-                                    Deleted data cannot be recovered! It is highly recommended to <strong>Export to Excel</strong> first.
-                                </p>
-                                <div className={styles.modalActions}>
-                                    <button onClick={() => setIsDeleteModalOpen(false)} className={styles.btnCancel}>Cancel</button>
-                                    <button onClick={executeDeleteAllVotes} className={styles.btnDeleteConfirm} disabled={deletingAll}>
-                                        {deletingAll ? 'Deleting...' : 'Yes, Delete All'}
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div>
-                                <p style={{ marginBottom: '20px', lineHeight: '1.5', fontWeight: '500' }}>
-                                    {deleteSuccessMsg}
-                                </p>
-                                <div className={styles.modalActions}>
-                                    <button onClick={() => setIsDeleteModalOpen(false)} className={styles.btnCancel}>Close</button>
-                                </div>
-                            </div>
-                        )}
+                    <div className={styles.modalContent} role="dialog" aria-modal="true" aria-labelledby="reset-title">
+                        <h3 id="reset-title">Delete all ballots?</h3>
+                        <p>This permanently removes the voting results and lets registered voters vote again.</p>
+                        {resetError && <p role="alert" className={styles.resetError}>{resetError}</p>}
+                        <div className={styles.modalActions}>
+                            <button type="button" disabled={resetting} onClick={() => setShowReset(false)}>Cancel</button>
+                            <button type="button" onClick={handleReset} className={styles.btnDeleteConfirm} disabled={resetting}>
+                                {resetting ? 'Deleting...' : 'Yes, Delete All'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
-        </div>
+        </main>
     )
 }

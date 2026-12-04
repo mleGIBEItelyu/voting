@@ -1,475 +1,113 @@
-.votingBody {
-    min-height: 100vh;
+﻿.member {
     display: flex;
-    flex-direction: column;
-}
-
-.container {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    max-width: 100%;
-    background: var(--putih);
-}
-
-/* ===== Header / Top Bar ===== */
-.topBar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 40px;
-    background: var(--merah-header);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    border-bottom: none;
-}
-
-.logoInfo {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.headerLogo {
-    height: 40px;
-    object-fit: contain;
-    filter: brightness(0) invert(1);
-    /* Force white logo */
-}
-
-.pageInfo {
-    display: flex;
-    flex-direction: column;
-}
-
-.pageTitle {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--putih);
-    margin: 0;
-    letter-spacing: 0.5px;
-}
-
-.pageSubtitle {
-    color: var(--emas-muda);
-    font-size: 0.8rem;
-    margin: 0;
-    opacity: 0.9;
-}
-
-.topActions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.userInfoBadge {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--putih);
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-weight: 600;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.85rem;
-}
-
-.btnLogoutMini {
-    background: var(--putih);
-    border: none;
-    color: var(--merah);
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s ease;
-}
-
-.btnLogoutMini:hover {
-    background: #ffebee;
-}
-
-/* ===== Instruction Banner (slim top bar) ===== */
-.instructionBanner {
-    background: var(--abu-muda);
-    border-bottom: 1px solid #e0e0e0;
-    padding: 10px 30px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
     flex-wrap: wrap;
-}
-
-.instructionItem {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.78rem;
-    color: var(--abu-tua);
-    white-space: nowrap;
-}
-
-.instructionItem i {
-    color: var(--emas);
-    font-size: 0.7rem;
-}
-
-.instructionItem strong {
-    color: var(--merah);
-}
-
-.alertBadge {
-    margin-left: auto;
-    background: rgba(183, 28, 28, 0.08);
-    border: 1px solid rgba(183, 28, 28, 0.2);
-    color: var(--merah);
-    padding: 4px 12px;
-    border-radius: 20px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-/* ===== Main Content ===== */
-.mainContent {
-    flex: 1;
-    padding: 40px 40px 20px;
-    display: flex;
-    flex-direction: column;
-}
-
-.sectionHeader {
-    text-align: center;
-    margin-bottom: 40px;
-}
-
-.votingTitle {
-    font-size: 1.4rem;
-    font-weight: 700;
-    color: var(--hitam);
-    margin-bottom: 4px;
-}
-
-.votingSubtitle {
-    font-size: 0.85rem;
-    color: var(--abu);
-}
-
-/* ===== Candidates Grid ===== */
-.candidatesGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
-    margin-bottom: 20px;
-}
-
-.candidateCard {
-    background: var(--putih);
-    border: 1px solid #e0e0e0;
-    border-radius: 12px;
-    padding: 20px;
-    transition: all 0.3s ease;
-    position: relative;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.candidateCard::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 3px;
-    background: var(--merah);
-    border-radius: 12px 12px 0 0;
-}
-
-.candidateCard:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-    border-color: rgba(183, 28, 28, 0.3);
-}
-
-.candidateHeader {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
-}
-
-.candidateNumber {
-    width: 34px;
-    height: 34px;
-    background: var(--merah);
-    color: var(--putih);
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 0.8rem;
-    flex-shrink: 0;
-}
-
-.candidateDetails {
-    flex: 1;
+    align-items: baseline;
+    gap: 4px 8px;
     min-width: 0;
+    margin-right: 6px;
+    font-size: .86rem;
+    overflow-wrap: anywhere;
 }
-
-.candidateName {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--hitam);
-    margin-bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.member small, .progress, .receiptDetails dt, .formFooter p, .score span {
+    color: var(--muted);
+    font-size: .81rem;
 }
+.member small, .receiptDetails dd, .number, .progress { font-variant-numeric: tabular-nums; }
 
-.candidateId {
-    color: var(--abu);
-    font-size: 0.75rem;
-    font-style: italic;
+.panel, .message {
+    --inset: clamp(16px, 1.5vw, 24px);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    box-shadow: 0 2px 5px #242b2b07;
 }
-
-/* Rating Input */
-.ratingContainer {
-    background: var(--abu-muda);
-    border-radius: 8px;
-    padding: 12px;
-}
-
-.ratingLabel {
+.panel h2 { font-size: 1.16rem; line-height: 1.3; font-weight: 650; letter-spacing: -.025em; }
+.formHeader, .receiptHeader, .formFooter {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
-    font-size: 0.78rem;
-    color: var(--abu-tua);
-    font-weight: 500;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding: var(--inset);
 }
+.formHeader, .formFooter { justify-content: space-between; }
+.formHeader p, .receiptHeader p { margin-top: 4px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
 
-.ratingInput {
+.progress { display: grid; gap: 6px; min-width: 112px; }
+.progress progress {
+    appearance: none;
     width: 100%;
-    padding: 10px;
-    background-color: var(--putih);
-    border: 2px solid #dadce0;
-    border-radius: 8px;
-    color: var(--hitam);
-    font-size: 1.1rem;
-    font-weight: 700;
-    text-align: center;
-    transition: all 0.3s ease;
-}
-
-.ratingInput:focus {
-    outline: none;
-    border-color: var(--merah);
-    box-shadow: 0 0 0 3px rgba(183, 28, 28, 0.1);
-}
-
-.ratingInputInvalid {
-    border-color: var(--merah) !important;
-    background-color: rgba(183, 28, 28, 0.03);
-}
-
-.ratingScale {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 6px;
-    font-size: 0.7rem;
-    color: var(--abu);
-}
-
-.validationError {
-    color: var(--merah);
-    font-size: 0.75rem;
-    margin-top: 4px;
-    font-weight: 500;
-}
-
-/* ===== Submit Section ===== */
-.submitSection {
-    text-align: center;
-    margin-top: 40px;
-    padding-bottom: 40px;
-}
-
-.btnSubmit {
-    background: var(--merah);
-    color: var(--putih);
-    border: none;
-    padding: 13px 48px;
-    font-size: 0.95rem;
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-weight: 600;
-}
-
-.btnSubmit:hover {
-    background: var(--merah-muda);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(183, 28, 28, 0.25);
-}
-
-.btnSubmit:disabled {
-    background: #ccc;
-    cursor: not-allowed;
-    transform: none;
-    box-shadow: none;
-}
-
-/* ===== Already Voted Alert ===== */
-.votedAlert {
-    text-align: center;
-    padding: 40px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-}
-
-.successIcon {
-    font-size: 3.5rem;
-    color: var(--merah);
-    margin-bottom: 16px;
-}
-
-.votedAlert h3 {
-    font-size: 1.3rem;
-    color: var(--hitam);
-    margin-bottom: 6px;
-}
-
-.votedAlert p {
-    color: var(--abu);
-}
-
-.btnBackHome {
-    margin-top: 24px;
-    background: #f1f3f4;
-    color: var(--abu-tua);
-    border: none;
-    padding: 8px 16px;
-    font-size: 0.8rem;
+    height: 5px;
+    border: 0;
     border-radius: 4px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    display: inline-flex;
+    overflow: hidden;
+    background: #eae9e6;
+}
+.progress progress::-webkit-progress-bar { background: transparent; }
+.progress progress::-webkit-progress-value { background: var(--accent); }
+.progress progress::-moz-progress-bar { background: var(--accent); }
+
+.candidate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 6px;
-    font-weight: 500;
+    gap: 6px 12px;
+    padding: 16px var(--inset);
+    border-top: 1px solid var(--line);
 }
-
-.btnBackHome i {
-    font-size: 0.85rem;
+.number {
+    max-width: 6em;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #f2edea;
+    color: #73424b;
+    font: 600 .82rem/1.3 ui-monospace, Consolas, monospace;
+    overflow-wrap: anywhere;
 }
-
-.btnBackHome:hover {
-    background: #e8eaed;
-    color: var(--hitam);
+.name { overflow-wrap: anywhere; font-size: .95rem; font-weight: 600; }
+.score { display: flex; gap: 8px; align-items: center; }
+.score input {
+    width: 5.25rem;
+    height: 42px;
+    padding: 6px 9px;
+    border: 1px solid #b9c2be;
+    border-radius: 6px;
+    color: var(--ink);
+    background: var(--surface);
+    font: inherit;
 }
-
-/* ===== Footer ===== */
-.footer {
-    text-align: center;
-    padding: 10px;
-    background: var(--hitam);
-    color: var(--putih);
-    font-size: 0.75rem;
+.score input[aria-invalid="true"] { border-color: var(--accent); }
+.fieldError, .formFooter .submitError { color: var(--accent); font-size: .83rem; }
+.fieldError { grid-column: 2 / -1; text-align: right; }
+.submitError { flex-basis: 100%; }
+.formFooter, .receiptDetails {
+    background: #f9faf8;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
 }
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 1024px) {
-    .mainContent {
-        padding: 20px 24px 16px;
-    }
-
-    .candidatesGrid {
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    }
+.receiptHeader { gap: 12px; }
+.check {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    color: #34654c;
+    background: #eaf2eb;
+    border-radius: 50%;
 }
+.home { margin-left: auto; }
+.receiptDetails { display: flex; flex-wrap: wrap; gap: 14px clamp(25px, 4vw, 64px); padding: 14px var(--inset); }
+.receiptDetails:empty { display: none; }
+.receiptDetails dd { margin-top: 3px; font-size: .89rem; }
+.message { padding: var(--inset); }
 
-@media (max-width: 768px) {
-    .topBar {
-        flex-direction: column;
-        gap: 15px;
-        padding: 20px;
-        text-align: center;
-    }
-
-    .logoInfo {
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .headerLogo {
-        height: 35px;
-    }
-
-    .pageTitle {
-        font-size: 1.2rem;
-    }
-
-    .topActions {
-        width: 100%;
-        justify-content: center;
-        flex-wrap: wrap;
-    }
-
-    .instructionBanner {
-        padding: 12px 15px;
-        gap: 10px;
-        justify-content: center;
-    }
-
-    .instructionItem {
-        font-size: 0.72rem;
-    }
-
-    .alertBadge {
-        margin: 5px 0 0 0;
-        width: 100%;
-        justify-content: center;
-    }
-
-    .mainContent {
-        padding: 20px 15px;
-    }
-
-    .sectionHeader {
-        margin-bottom: 25px;
-    }
-
-    .votingTitle {
-        font-size: 1.2rem;
-    }
-
-    .candidatesGrid {
-        grid-template-columns: 1fr;
-        gap: 15px;
-    }
-
-    .candidateCard {
-        padding: 18px;
-    }
-
-    .btnSubmit {
-        width: 100%;
-        justify-content: center;
-        padding: 15px 20px;
-    }
+@media (max-width: 560px) {
+    .member { flex: 1; }
+    .formHeader { align-items: flex-start; }
+    .progress { width: 100%; }
+    .candidate { column-gap: 8px; }
+    .score input { width: 4.2rem; padding-inline: 6px; }
+    .score span { display: none; }
+    .formFooter button { width: 100%; }
+    .receiptHeader { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: start; }
+    .home { grid-column: 2; justify-self: start; margin: 0; }
 }
